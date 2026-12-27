@@ -1,0 +1,1027 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready" content="any">
+  <title>زمزمه‌های پشت سرت</title>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <style>
+    :root {
+      --bg-deep: #07090b;
+      --panel-bg: rgba(10, 14, 17, 0.86);
+      --panel-border: rgba(140, 168, 162, 0.24);
+      --text-main: #e6ecea;
+      --text-muted: #98a9a5;
+      --accent: #c94738;
+      --accent-glow: rgba(201, 71, 56, 0.35);
+      --cold: #79b3a8;
+      --font-fa: 'Vazirmatn', 'IRANSans', 'DejaVu Sans', 'Tahoma', system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-fa);
+      direction: rtl;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100vw;
+      height: 100dvh;
+      touch-action: none;
+    }
+
+    /* Overlay container */
+    #ui-root {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      font-family: var(--font-fa);
+    }
+
+    .screen-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(8, 12, 15, 0.26) 0%, rgba(3, 5, 7, 0.78) 100%);
+      backdrop-filter: blur(2.5px);
+      pointer-events: auto;
+      padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      z-index: 30;
+    }
+
+    .screen-overlay.active {
+      display: flex;
+    }
+
+    /* Main Title Menu */
+    .title-card {
+      width: min(520px, 92vw);
+      text-align: center;
+      padding: 28px 26px;
+      background: linear-gradient(180deg, rgba(11, 16, 19, 0.86), rgba(6, 8, 10, 0.92));
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255,255,255,0.06);
+    }
+
+    .game-title {
+      margin: 0 0 8px 0;
+      font-size: clamp(28px, 5vw, 44px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #eef3f1;
+      text-shadow: 0 4px 22px rgba(201, 71, 56, 0.45), 0 2px 6px rgba(0, 0, 0, 0.9);
+    }
+
+    .game-subtitle {
+      margin: 0 0 22px 0;
+      font-size: clamp(13px, 2vw, 15px);
+      color: var(--text-muted);
+      line-height: 1.7;
+    }
+
+    .headphone-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      margin-bottom: 20px;
+      border-radius: 999px;
+      background: rgba(121, 179, 168, 0.12);
+      border: 1px solid rgba(121, 179, 168, 0.3);
+      color: #b7d7d0;
+      font-size: 13px;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .btn {
+      font-family: var(--font-fa);
+      font-size: 16px;
+      font-weight: 600;
+      padding: 12px 20px;
+      min-height: 46px;
+      border-radius: 6px;
+      border: 1px solid rgba(145, 172, 166, 0.28);
+      background: rgba(19, 26, 30, 0.88);
+      color: var(--text-main);
+      cursor: pointer;
+      transition: background 0.16s, border-color 0.16s, transform 0.12s;
+      pointer-events: auto;
+    }
+
+    .btn:hover, .btn:focus-visible {
+      background: rgba(34, 46, 52, 0.96);
+      border-color: rgba(185, 214, 208, 0.55);
+      outline: none;
+    }
+
+    .btn:active {
+      transform: scale(0.985);
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #b83d30, #8a271d);
+      border-color: rgba(240, 120, 105, 0.5);
+      color: #fff;
+      box-shadow: 0 6px 20px var(--accent-glow);
+    }
+
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(180deg, #cf4839, #9f2f24);
+      border-color: rgba(255, 155, 142, 0.75);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .loading-hint {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--cold);
+      min-height: 20px;
+    }
+
+    /* HUD */
+    #hud {
+      position: fixed;
+      inset: 0;
+      display: none;
+      pointer-events: none;
+      padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    }
+
+    #hud.active {
+      display: block;
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      max-width: min(360px, 56vw);
+    }
+
+    .hud-plate {
+      background: rgba(7, 11, 14, 0.74);
+      border: 1px solid rgba(145, 175, 168, 0.22);
+      border-right: 3px solid var(--accent);
+      border-radius: 6px;
+      padding: 8px 12px;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .hud-chapter {
+      font-size: 12px;
+      color: var(--cold);
+      margin-bottom: 2px;
+    }
+
+    .hud-objective {
+      font-size: 14px;
+      font-weight: 600;
+      color: #f0f5f3;
+      line-height: 1.5;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: max(16px, env(safe-area-inset-top));
+      left: max(58px, env(safe-area-inset-left));
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .hud-mini-btn {
+      font-family: var(--font-fa);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 12px;
+      min-height: 40px;
+      border-radius: 6px;
+      background: rgba(9, 13, 16, 0.76);
+      border: 1px solid rgba(145, 175, 168, 0.26);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .hud-mini-btn:hover {
+      background: rgba(24, 34, 38, 0.9);
+    }
+
+    .battery-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(7, 11, 14, 0.74);
+      border: 1px solid rgba(145, 175, 168, 0.22);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 13px;
+      color: #d6e2df;
+    }
+
+    .battery-bar {
+      width: 58px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .battery-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #88c9b8, #d9e8a8);
+      transition: width 0.2s;
+    }
+
+    /* Crosshair & Interaction Prompt */
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(230, 240, 236, 0.65);
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+      transition: transform 0.14s, background 0.14s;
+    }
+
+    #crosshair.interactive {
+      transform: scale(1.85);
+      background: #f2b46b;
+      box-shadow: 0 0 12px rgba(242, 180, 107, 0.8);
+    }
+
+    #interact-prompt {
+      position: absolute;
+      top: calc(50% + 26px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: none;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      background: rgba(8, 12, 15, 0.84);
+      border: 1px solid rgba(242, 180, 107, 0.45);
+      color: #f7efe2;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    }
+
+    #interact-prompt.visible {
+      display: inline-flex;
+    }
+
+    .key-cap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 4px;
+      background: rgba(242, 180, 107, 0.22);
+      border: 1px solid rgba(242, 180, 107, 0.6);
+      color: #ffd6a0;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Subtitles & Toast */
+    #subtitle-box {
+      position: absolute;
+      bottom: max(112px, calc(env(safe-area-inset-bottom) + 104px));
+      left: 50%;
+      transform: translateX(-50%);
+      max-width: min(640px, 88vw);
+      padding: 8px 16px;
+      border-radius: 6px;
+      background: rgba(4, 6, 8, 0.82);
+      border: 1px solid rgba(155, 185, 178, 0.2);
+      color: #e8f0ed;
+      font-size: 15px;
+      line-height: 1.6;
+      text-align: center;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    #subtitle-box.visible {
+      opacity: 1;
+    }
+
+    #subtitle-box.horror {
+      color: #f4b6ae;
+      border-color: rgba(201, 71, 56, 0.42);
+    }
+
+    #toast-box {
+      position: absolute;
+      top: max(76px, calc(env(safe-area-inset-top) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 15px;
+      border-radius: 6px;
+      background: rgba(12, 22, 20, 0.88);
+      border: 1px solid rgba(121, 179, 168, 0.45);
+      color: #cfeae4;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.25s;
+    }
+
+    #toast-box.visible {
+      opacity: 1;
+    }
+
+    /* Bottom Inventory & Controls Bar */
+    #inventory-bar {
+      position: absolute;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      right: max(18px, env(safe-area-inset-right));
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      max-width: 55vw;
+    }
+
+    .inv-chip {
+      padding: 5px 10px;
+      border-radius: 5px;
+      background: rgba(9, 14, 17, 0.78);
+      border: 1px solid rgba(145, 175, 168, 0.3);
+      color: #dce8e5;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    #controls-hint {
+      position: absolute;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      left: max(18px, env(safe-area-inset-left));
+      padding: 6px 11px;
+      border-radius: 5px;
+      background: rgba(7, 11, 14, 0.66);
+      border: 1px solid rgba(145, 175, 168, 0.16);
+      color: #9cb0ab;
+      font-size: 12px;
+    }
+
+    /* Settings & Modals */
+    .modal-panel {
+      width: min(680px, 94vw);
+      max-height: 86dvh;
+      overflow-y: auto;
+      background: rgba(9, 13, 16, 0.95);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+      text-align: right;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(145, 175, 168, 0.18);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      color: #f0f5f3;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      font-family: var(--font-fa);
+      font-size: 14px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: rgba(20, 28, 32, 0.8);
+      border: 1px solid rgba(145, 175, 168, 0.22);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: rgba(184, 61, 48, 0.26);
+      border-color: rgba(224, 96, 80, 0.65);
+      color: #fff;
+    }
+
+    .tab-pane {
+      display: none;
+    }
+
+    .tab-pane.active {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .setting-row label {
+      font-size: 14px;
+      color: #dde7e4;
+    }
+
+    .setting-control {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .setting-row select,
+    .setting-row input[type="range"] {
+      font-family: var(--font-fa);
+      background: #141c21;
+      color: #ecf3f0;
+      border: 1px solid rgba(145, 175, 168, 0.34);
+      border-radius: 5px;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .setting-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 44px;
+      text-align: left;
+      font-size: 13px;
+      color: var(--cold);
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(145, 175, 168, 0.16);
+    }
+
+    /* Diegetic 3D Letter Reading Bar */
+    .letter-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      pointer-events: none;
+      padding: max(16px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+      z-index: 25;
+    }
+
+    .letter-overlay.active {
+      display: flex;
+    }
+
+    .letter-bar {
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      width: min(640px, 94vw);
+      padding: 10px 16px;
+      border-radius: 8px;
+      background: rgba(7, 10, 13, 0.86);
+      border: 1px solid rgba(196, 180, 148, 0.35);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    }
+
+    .letter-bar-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #e8d8b7;
+    }
+
+    .letter-bar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Symbol Keypad Modal */
+    .keypad-card {
+      width: min(440px, 92vw);
+      background: rgba(11, 15, 18, 0.96);
+      border: 1px solid rgba(145, 175, 168, 0.32);
+      border-radius: 10px;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .dial-row {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      margin: 18px 0;
+    }
+
+    .dial-slot {
+      width: 108px;
+      padding: 12px 8px;
+      border-radius: 8px;
+      background: rgba(22, 30, 34, 0.92);
+      border: 1px solid rgba(145, 175, 168, 0.38);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dial-slot:hover {
+      border-color: #f2b46b;
+    }
+
+    .dial-glyph {
+      font-size: 32px;
+      line-height: 1.1;
+    }
+
+    .dial-label {
+      font-size: 13px;
+      color: #d6e4e0;
+    }
+
+    @media (max-height: 500px) {
+      #menu-screen, #pause-screen, #ending-screen { justify-content: flex-start; overflow-y: auto; }
+      #menu-screen .title-card, #pause-screen .title-card, #ending-screen .title-card { margin: auto 0; padding: 12px 18px; flex-shrink: 0; }
+      .game-title { font-size: 26px !important; }
+      .game-subtitle { margin-bottom: 8px; line-height: 1.5; }
+      .headphone-badge { display: none; }
+    }
+
+    /* Cutscene */
+    #cine { position: fixed; inset: 0; display: none; z-index: 27; pointer-events: none; }
+    #cine.active { display: block; }
+    #cine::before, #cine::after { content: ''; position: absolute; left: 0; right: 0; height: 10vh; background: #000; z-index: 1; }
+    #cine::before { top: 0; } #cine::after { bottom: 0; }
+    #cine-fade { position: absolute; inset: 0; background: #000; }
+    #cine-title { position: absolute; top: 13vh; right: 6vw; font-size: clamp(18px, 3.4vw, 30px); font-weight: 800; text-shadow: 0 2px 14px #000; z-index: 2; }
+    #btn-cine-skip { position: absolute; left: 18px; top: calc(10vh + 12px); pointer-events: auto; z-index: 2; }
+    #cine.active ~ #subtitle-box { bottom: calc(10vh + 14px); }
+
+    body.scaring #hud, body.scaring #touch, body.scaring #subtitle-box { visibility: hidden; }
+
+    /* Touch controls */
+    #touch { position: fixed; inset: 0; display: none; z-index: 12; pointer-events: none; direction: ltr; }
+    #touch.active { display: block; }
+    #lookpad { position: absolute; top: 70px; bottom: 0; right: 0; width: 60%; pointer-events: auto; touch-action: none; }
+    #stick { position: absolute; left: 24px; bottom: 24px; width: 128px; height: 128px; border-radius: 50%; background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.22); pointer-events: auto; touch-action: none; }
+    #knob { position: absolute; left: 39px; top: 39px; width: 50px; height: 50px; border-radius: 50%; background: rgba(230,240,236,0.45); }
+    .tbtn { position: absolute; width: 60px; height: 60px; border-radius: 50%; pointer-events: auto; touch-action: none; background: rgba(9,13,16,0.6); border: 1px solid rgba(255,255,255,0.28); color: #eef; font-family: var(--font-fa); font-size: 12px; }
+    #touch ~ #hud #interact-prompt .key-cap { display: inline-flex; }
+    @media (pointer: coarse) { #inventory-bar { bottom: auto; top: 72px; left: 16px; right: auto; max-width: 40vw; } #subtitle-box { bottom: 12px; max-width: 44vw; font-size: 13px; } }
+
+    /* Mobile Portrait & Small Screen Adjustments */
+    @media (max-width: 720px), (pointer: coarse) {
+      #controls-hint {
+        display: none;
+      }
+      .hud-top-right {
+        max-width: 62vw;
+      }
+      .hud-objective {
+        font-size: 13px;
+      }
+      .setting-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .setting-control {
+        justify-content: space-between;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="ui-root">
+    <!-- Main Menu -->
+    <div id="menu-screen" class="screen-overlay active" data-gate="loading">
+      <div class="title-card">
+        <h1 class="game-title">زمزمه‌های پشت سرت</h1>
+        <p class="game-subtitle">
+          تجربه‌ای اول‌شخص در ژانر وحشت روان‌شناختی و معمایی.<br>
+          چیزی در تاریکی دنبالت می‌آید... اما وقتی برمی‌گردی، هیچ‌کس آن‌جا نیست.
+        </p>
+        <p style="font-size:12px; color:#d8a39b; margin:0 0 10px">⚠️ دارای جیغ بلند، پرش ناگهانی و نور چشمک‌زن — از تنظیمات قابل کم کردن است.</p>
+        <div class="headphone-badge">🎧 برای صدای سه‌بعدی واقعی، استفاده از هدفون پیشنهاد می‌شود</div>
+        <div class="menu-buttons">
+          <button id="btn-new-game" class="btn btn-primary" disabled>شروع بازی جدید</button>
+          <button id="btn-continue" class="btn" style="display:none;">ادامه بازی ذخیره‌شده</button>
+          <button id="btn-open-settings" class="btn">تنظیمات گرافیک، صدا و دسترسی‌پذیری</button>
+        </div>
+        <div id="loading-status" class="loading-hint">در حال آماده‌سازی محیط، بافت‌ها و سایه‌زن‌ها...</div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-screen" class="screen-overlay">
+      <div class="title-card">
+        <h2 class="game-title" style="font-size: 28px;">توقف بازی</h2>
+        <p id="pause-chapter-label" class="game-subtitle" style="margin-bottom: 16px;">فصل اول: راهروی تنگ</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">ادامه بازی</button>
+          <button id="btn-manual-save" class="btn">ذخیره دستی پیشرفت</button>
+          <button id="btn-manual-load" class="btn">بارگذاری آخرین ذخیره</button>
+          <button id="btn-pause-settings" class="btn">تنظیمات</button>
+          <button id="btn-return-menu" class="btn">بازگشت به منوی اصلی</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-screen" class="screen-overlay">
+      <div class="modal-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">تنظیمات بازی</h2>
+          <button id="btn-close-settings" class="hud-mini-btn">بستن ✕</button>
+        </div>
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="tab-graphics">گرافیک</button>
+          <button class="tab-btn" data-tab="tab-audio">صدا و هدفون</button>
+          <button class="tab-btn" data-tab="tab-access">دسترسی‌پذیری و کنترل</button>
+        </div>
+
+        <!-- Graphics Tab -->
+        <div id="tab-graphics" class="tab-pane active">
+          <div class="setting-row">
+            <label for="set-preset">پروفایل آماده گرافیک</label>
+            <div class="setting-control">
+              <select id="set-preset">
+                <option value="low">کم</option>
+                <option value="medium">متوسط</option>
+                <option value="high">زیاد</option>
+                <option value="ultra" selected>فوق‌العاده</option>
+                <option value="custom">سفارشی</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-brightness">روشنایی تصویر</label>
+            <div class="setting-control">
+              <input id="set-brightness" type="range" min="60" max="180" step="10" value="100">
+              <span id="val-brightness" class="range-val">۱۰۰٪</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-texture">کیفیت بافت‌ها</label>
+            <div class="setting-control">
+              <select id="set-texture">
+                <option value="low">کم</option>
+                <option value="medium">متوسط</option>
+                <option value="high">زیاد</option>
+                <option value="ultra" selected>فوق‌العاده</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-shadow">کیفیت سایه‌ها</label>
+            <div class="setting-control">
+              <select id="set-shadow">
+                <option value="off">خاموش</option>
+                <option value="low">کم (۵۱۲)</option>
+                <option value="medium">متوسط (۱۰۲۴)</option>
+                <option value="high">زیاد (۲۰۴۸)</option>
+                <option value="ultra" selected>فوق‌العاده (۲۰۴۸ نرم)</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-lighting">کیفیت نورپردازی و پس‌پردازش</label>
+            <div class="setting-control">
+              <select id="set-lighting">
+                <option value="low">کم</option>
+                <option value="medium">متوسط</option>
+                <option value="high">زیاد</option>
+                <option value="ultra" selected>فوق‌العاده</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-reflection">کیفیت بازتاب‌ها و آب</label>
+            <div class="setting-control">
+              <select id="set-reflection">
+                <option value="low">کم</option>
+                <option value="medium">متوسط</option>
+                <option value="high">زیاد</option>
+                <option value="ultra" selected>فوق‌العاده</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-effects">کیفیت جلوه‌ها و ذرات محیطی</label>
+            <div class="setting-control">
+              <select id="set-effects">
+                <option value="low">کم</option>
+                <option value="medium">متوسط</option>
+                <option value="high">زیاد</option>
+                <option value="ultra" selected>فوق‌العاده</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-ao">انسداد محیطی (Ambient Occlusion)</label>
+            <div class="setting-control"><input id="set-ao" type="checkbox" checked></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-aa">ضدپله‌ای شدن (Anti-Aliasing)</label>
+            <div class="setting-control"><input id="set-aa" type="checkbox" checked></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-viewdist">فاصله دید و عمق مه</label>
+            <div class="setting-control">
+              <input id="set-viewdist" type="range" min="18" max="65" step="1" value="48">
+              <span id="val-viewdist" class="range-val">۴۸ متر</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-resscale">مقیاس وضوح تصویر (Resolution Scale)</label>
+            <div class="setting-control">
+              <input id="set-resscale" type="range" min="50" max="150" step="10" value="100">
+              <span id="val-resscale" class="range-val">۱۰۰٪</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-resolution">وضوح نمایش</label>
+            <div class="setting-control">
+              <select id="set-resolution">
+                <option value="native" selected>وضوح بومی صفحه</option>
+                <option value="1920x1080">۱۹۲۰ × ۱۰۸۰</option>
+                <option value="1280x720">۱۲۸۰ × ۷۲۰</option>
+                <option value="960x540">۹۶۰ × ۵۴۰</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-fps">محدودیت نرخ فریم (FPS)</label>
+            <div class="setting-control">
+              <select id="set-fps">
+                <option value="0" selected>بدون محدودیت</option>
+                <option value="60">۶۰ فریم بر ثانیه</option>
+                <option value="45">۴۵ فریم بر ثانیه</option>
+                <option value="30">۳۰ فریم بر ثانیه</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-vsync">همگام‌سازی عمودی (V-Sync)</label>
+            <div class="setting-control"><input id="set-vsync" type="checkbox" checked></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-fullscreen">حالت نمایش</label>
+            <div class="setting-control">
+              <button id="btn-toggle-fullscreen" class="hud-mini-btn">تمام‌صفحه / پنجره‌ای</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio Tab -->
+        <div id="tab-audio" class="tab-pane">
+          <div class="setting-row">
+            <label for="set-master-vol">صدای کل</label>
+            <div class="setting-control">
+              <input id="set-master-vol" type="range" min="0" max="100" step="5" value="85">
+              <span id="val-master-vol" class="range-val">۸۵٪</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-ambient-vol">موسیقی و فضای صوتی</label>
+            <div class="setting-control">
+              <input id="set-ambient-vol" type="range" min="0" max="100" step="5" value="75">
+              <span id="val-ambient-vol" class="range-val">۷۵٪</span>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-sfx-vol">جلوه‌های صوتی و زمزمه‌های سه‌بعدی</label>
+            <div class="setting-control">
+              <input id="set-sfx-vol" type="range" min="0" max="100" step="5" value="95">
+              <span id="val-sfx-vol" class="range-val">۹۵٪</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Accessibility Tab -->
+        <div id="tab-access" class="tab-pane">
+          <div class="setting-row">
+            <label for="set-scare">شدت ترس ناگهانی (جن)</label>
+            <div class="setting-control">
+              <select id="set-scare">
+                <option value="off">بدون پرش ناگهانی</option>
+                <option value="normal" selected>معمولی</option>
+                <option value="intense">وحشتناک</option>
+              </select>
+            </div>
+          </div>
+          <div class="setting-row">
+            <label for="set-reduceflash">کاهش فلاش و پارگی تصویر</label>
+            <div class="setting-control"><input id="set-reduceflash" type="checkbox"></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-subtitles">زیرنویس فارسی و نشانگر جهت صداها</label>
+            <div class="setting-control"><input id="set-subtitles" type="checkbox" checked></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-headbob">لرزش طبیعی دوربین هنگام راه‌رفتن</label>
+            <div class="setting-control"><input id="set-headbob" type="checkbox" checked></div>
+          </div>
+          <div class="setting-row">
+            <label for="set-sensitivity">حساسیت چرخش نگاه</label>
+            <div class="setting-control">
+              <input id="set-sensitivity" type="range" min="30" max="200" step="10" value="100">
+              <span id="val-sensitivity" class="range-val">۱۰۰٪</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-apply-settings" class="btn btn-primary">اعمال و بستن</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Diegetic 3D Letter Reading Bar (hands hold the 3D letter in center viewport) -->
+    <div id="note-screen" class="letter-overlay">
+      <div class="letter-bar">
+        <span id="note-title" class="letter-bar-title">در حال خواندن یادداشت...</span>
+        <div class="letter-bar-actions">
+          <button id="btn-replay-note" class="hud-mini-btn">خواندن مجدد 🔊</button>
+          <button id="btn-close-note" class="btn btn-primary" style="min-height:40px; padding:8px 16px; font-size:14px;">کنار گذاشتن (E / Esc)</button>
+        </div>
+      </div>
+      <div id="note-body" style="display:none;"></div>
+    </div>
+
+    <!-- Symbol Keypad Puzzle Modal -->
+    <div id="keypad-screen" class="screen-overlay">
+      <div class="keypad-card">
+        <h3 class="modal-title" style="margin-bottom:6px;">قفل نمادین در خروجی</h3>
+        <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px 0;">
+          روی هر صفحه کلیک کنید تا نماد آن تغییر کند. ترتیب درست را از یادداشت‌ها و نشانه‌های محیط بیابید.
+        </p>
+        <div class="dial-row">
+          <button class="dial-slot" data-dial="0">
+            <span class="dial-glyph" id="dial-glyph-0">☾</span>
+            <span class="dial-label" id="dial-label-0">ماه</span>
+          </button>
+          <button class="dial-slot" data-dial="1">
+            <span class="dial-glyph" id="dial-glyph-1">◎</span>
+            <span class="dial-label" id="dial-label-1">چشم</span>
+          </button>
+          <button class="dial-slot" data-dial="2">
+            <span class="dial-glyph" id="dial-glyph-2">鑰</span>
+            <span class="dial-label" id="dial-label-2">کلید</span>
+          </button>
+        </div>
+        <div id="keypad-feedback" style="min-height:22px; font-size:13px; color:#f2a094; margin-bottom:12px;"></div>
+        <div style="display:flex; gap:10px; justify-content:center;">
+          <button id="btn-keypad-confirm" class="btn btn-primary">بررسی رمز</button>
+          <button id="btn-keypad-close" class="btn">انصراف</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ending Screen -->
+    <div id="ending-screen" class="screen-overlay">
+      <div class="title-card">
+        <h2 class="game-title" style="font-size:32px;">از تاریکی بیرون آمدی...</h2>
+        <p class="game-subtitle" id="ending-summary">
+          در پشت سرت بسته شد، اما هنوز می‌توانی صدای نفس‌های آرام را نزدیک گوشت حس کنی.
+        </p>
+        <div id="ending-stats" style="margin-bottom:20px; font-size:14px; color:#cfe3de; line-height:1.9;"></div>
+        <div class="menu-buttons">
+          <button id="btn-ending-replay" class="btn btn-primary">شروع دوباره</button>
+          <button id="btn-ending-menu" class="btn">بازگشت به منوی اصلی</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="cine">
+      <div id="cine-fade"></div>
+      <div id="cine-title"></div>
+      <button id="btn-cine-skip" class="hud-mini-btn">رد کردن ⏭</button>
+    </div>
+
+    <div id="touch">
+      <div id="lookpad"></div>
+      <div id="stick"><div id="knob"></div></div>
+      <button class="tbtn" data-key="KeyE" style="right:24px; bottom:96px;">تعامل</button>
+      <button class="tbtn" data-key="KeyF" style="right:96px; bottom:44px;">چراغ</button>
+      <button class="tbtn" data-key="KeyC" style="right:24px; bottom:20px;">خزیدن</button>
+      <button class="tbtn" data-key="ShiftLeft" style="left:164px; bottom:24px;">دویدن</button>
+    </div>
+
+    <!-- In-Game HUD -->
+    <div id="hud">
+      <div class="hud-top-right">
+        <div class="hud-plate">
+          <div id="hud-chapter" class="hud-chapter">فصل اول: تنگنای راهرو</div>
+          <div id="hud-objective" class="hud-objective">راهرو را بررسی کن و راهی برای باز کردن در انتهایی بیاب.</div>
+        </div>
+      </div>
+
+      <div class="hud-top-left">
+        <button id="btn-hud-pause" class="hud-mini-btn">منو</button>
+        <div class="battery-box">
+          <span>چراغ‌قوه</span>
+          <div class="battery-bar"><div id="battery-fill" class="battery-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="crosshair"></div>
+      <div id="interact-prompt">
+        <span class="key-cap">E</span>
+        <span id="interact-label">بررسی</span>
+      </div>
+
+      <div id="toast-box"></div>
+      <div id="inventory-bar"></div>
+      <div id="controls-hint">WASD حرکت • ماوس نگاه • E تعامل • F چراغ‌قوه • Shift دویدن • C خزیدن • Esc توقف</div>
+    </div>
+    <div id="subtitle-box" style="z-index:28;"></div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>
